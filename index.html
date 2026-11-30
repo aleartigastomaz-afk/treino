@@ -493,7 +493,6 @@ function vHoje(){
   <div class="letters">${LET.split("").map((x,i)=>`<button type="button" data-l="${x}" class="${x===L?"on":""}" style="--c:var(--${x})">${x}<span>${["seg","ter","qua","qui","sex"][i]}</span></button>`).join("")}</div>`;
   if(!L){return h+`<div class="tips">Hoje não tem treino marcado. Se quiser treinar mesmo assim, escolha uma letra acima.</div>`}
   const exs=exList(L);
-  h+=placeCard(L,sess);
   h+=exs.map(e=>{const w=sess?.letter===L?sess.weights?.[e.id]:undefined;const lw=lastWeight(u,e.id,TODAY);const val=w??lw?.kg??"";const done=(sess?.letter===L?sess.done?.[e.id]:null)||[];const all=done.filter(Boolean).length>=e.sets;const plank=/prancha|Abdômen/.test(e.name);
     if(all||exSkip(sess,L,e))return"";
     return`<div class="ex ${all?"done":""}" data-id="${e.id}"><div class="exhead">${IMGMODE==="toque"?`<button type="button" class="exopen" data-demo="${e.id}">${esc(e.name)}<div class="exmeta">${e.sets} séries × ${e.reps} · descanso ${e.comp?"90 s":"60 s"}</div><span class="see">▶︎ Ver exemplo do movimento</span></button>`:`<div class="exname">${esc(e.name)}<div class="exmeta">${e.sets} séries × ${e.reps} · descanso ${e.comp?"90 s":"60 s"}</div></div>`}<button type="button" class="check" data-all="${e.id}" aria-label="Marcar como concluído">✓</button></div>
@@ -601,7 +600,6 @@ function vAjustes(){const[bg,ac]=curColors();
   ${DB.look.pal==="custom"?`<span class="muted" style="font-size:12px">Usando as suas cores. Toque numa paleta acima para voltar.</span>`:""}</div>
   <div class="card"><h3>Logo</h3><div class="logos">${Object.keys(LOGOS).map(k=>`<button type="button" data-logo="${k}" class="${DB.look.logo===k?"on":""}" aria-label="Logo ${k.slice(1)}"><img src="${LOGOS[k]}" alt=""></button>`).join("")}</div>
   <span class="muted" style="font-size:12px">O ícone da tela inicial do iPhone continua o mesmo até você adicionar o app de novo.</span></div>
-  ${gymsCard()}
   ${accountCard()}
   <div class="card"><h3>Sobre</h3><span>Treino ABCDE · Ciclo ${CYCLE.n} (${br(CYCLE.start)}/2026 a ${br(CYCLE.end)}/2027)</span></div>`}
 function ensureSess(L){const S=U(DB.me).sessions;if(!S[TODAY]||S[TODAY].letter!==L){const old=S[TODAY];S[TODAY]={letter:L,weights:{},done:{},finished:false};if(old&&old.place)S[TODAY].place=old.place}return S[TODAY]}
@@ -653,7 +651,7 @@ function vCal(){
     cells+=`<button type="button" class="day ${t?"tr":""} ${k===TODAY?"today":""} ${k===st.sel?"sel":""}" data-day="${k}" ${t?`style="--c:var(--${s.letter})"`:""}>${t?`<i>${s.letter}</i>`:""}<span>${i}</span></button>`}
   const sel=U(u).sessions[st.sel];
   let det=`<div class="detail"><b>${SEM[parse(st.sel).getDay()]}, ${br(st.sel)}</b>`;
-  if(trained(sel)){det+=`<span class="muted" style="font-size:13px">Treino ${sel.letter} · ${PLAN[sel.letter].name}${sel.place&&ro?" · "+placeTxt(sel.place):""}${sel.end&&ro?" · terminou "+sel.end:""}</span>`+(ro?"":`<div class="placebox"><div class="pl">${Object.keys(PLACES).map(k=>`<button type="button" data-cplace="${k}" class="${sel.place===k?"on":""}">${placeTxt(k)}</button>`).join("")}</div></div><div class="row endbox" style="justify-content:space-between;margin:4px 0 6px"><span>Terminou às</span><input type="time" data-end="${st.sel}" value="${sel.end||""}" aria-label="Horário que terminou"></div>`)+exList(sel.letter).map(e=>{const n=(sel.done?.[e.id]||[]).filter(Boolean).length;return`<div class="li"><span>${esc(e.name)}</span><b>${sel.weights?.[e.id]?fmt(sel.weights[e.id])+" kg":""} <span class="muted">${n}/${e.sets}</span></b></div>`}).join("")}
+  if(trained(sel)){det+=`<span class="muted" style="font-size:13px">Treino ${sel.letter} · ${PLAN[sel.letter].name}${sel.end&&ro?" · terminou "+sel.end:""}</span>`+(ro?"":`<div class="row endbox" style="justify-content:space-between;margin:4px 0 6px"><span>Terminou às</span><input type="time" data-end="${st.sel}" value="${sel.end||""}" aria-label="Horário que terminou"></div>`)+exList(sel.letter).map(e=>{const n=(sel.done?.[e.id]||[]).filter(Boolean).length;return`<div class="li"><span>${esc(e.name)}</span><b>${sel.weights?.[e.id]?fmt(sel.weights[e.id])+" kg":""} <span class="muted">${n}/${e.sets}</span></b></div>`}).join("")}
   else det+=`<span class="muted">Nenhum treino neste dia.</span>`;{const ag=agendaOf(u)[parse(st.sel).getDay()]||[];const ex=extrasOf(u,st.sel);const done=ag.filter(it=>!isGym(it.t)&&ex[agKey(it)]);const rr=runsOn(u,st.sel);if(rr.length)det+=rr.map(r=>`<div class="li"><span>🏃 ${esc(r.name||"Corrida")} (Strava)</span><b>${runLine(r)}</b></div>`).join("");if(done.length)det+=`<span class="muted" style="font-size:13px;margin-top:6px">Também fez: ${done.map(it=>agIcon(it.t)+" "+esc(it.t)).join(", ")}</span>`}det+=`</div>`;
   return`${ro?roBanner():""}<div><h2>Calendário</h2><div class="muted">${USERS[u]}</div></div>
   <div class="stats"><div class="stat"><b>${monthCount(u,y,m)}</b><span>treinos em ${MES[m].slice(0,3)}</span></div><div class="stat"><b>${streak(u)}</b><span>semanas com 3+</span></div><div class="stat"><b>${Object.values(U(u).sessions).filter(trained).length}</b><span>no total</span></div></div>
@@ -703,7 +701,7 @@ function vDash(){
   const setsTot=exs.reduce((a,e)=>a+e.sets,0),setsOk=s&&s.letter===L?exs.reduce((a,e)=>a+Math.min(e.sets,(s.done?.[e.id]||[]).filter(Boolean).length),0):0;
   const volHoje=feitos.reduce((a,e)=>a+(s.weights?.[e.id]||0)*e.sets*repMid(e.reps),0);
   const dur=s&&s.start&&s.end?hmMin(s.end)-hmMin(s.start):null;
-  const info=[s?.place?placeTxt(s.place):"",s?.start?"começou "+s.start:"",s?.end?"terminou "+s.end:"",dur>0&&dur<300?dur+" min":""].filter(Boolean).join(" · ");
+  const info=[s?.start?"começou "+s.start:"",s?.end?"terminou "+s.end:"",dur>0&&dur<300?dur+" min":""].filter(Boolean).join(" · ");
   let h=`<div><h2>Dashboard</h2><div class="muted">${SEM[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]} · Treino ${L} · ${PLAN[L].name}</div></div>
   <div class="gl sum"><h3>Hoje</h3>
     <div>${ring(feitos.length,exs.length,"var(--"+L+")")}<span class="l">exercícios</span></div>
@@ -722,7 +720,7 @@ function vDash(){
     dots+=`<div class="wd ${t?"tr":""} ${k===TODAY?"today":""}" ${t?`style="--c:var(--${x.letter})"`:""}><i>${t?x.letter:"·"}</i><span>${["seg","ter","qua","qui","sex","sáb","dom"][i]}</span></div>`}
   h+=`<div class="card"><h3>Esta semana</h3><div class="week">${dots}</div>
     <div class="stats"><div class="stat"><b>${nW}</b><span>treinos</span></div><div class="stat"><b>${fmt(weekVolume(u)/1000)}</b><span>toneladas</span></div><div class="stat"><b>${streak(u)}</b><span>semanas com 3+</span></div></div>
-    ${casa||smart?`<span class="muted small">${PLACES.smart[0]} Smartfit ${smart}× · ${PLACES.casa[0]} Casa ${casa}×</span>`:""}</div>`;
+    </div>`;
   const P=prs(u).news.filter(p=>p.date>=ymd(wk)).slice(0,4);
   if(P.length)h+=`<div class="card"><h3>Recordes da semana 🏆</h3>${P.map(p=>`<div class="pr"><span>${esc(exById(p.id).name)}<br><span class="muted small">${br(p.date)} · antes ${fmt(p.from)} kg</span></span><b>${fmt(p.kg)} kg</b></div>`).join("")}</div>`;
   return h}
@@ -738,7 +736,7 @@ function render(){
   const banner=hasDemo()?`<div class="demo"><span>Treinos de exemplo para você ver como fica.</span><button type="button" id="cleardemo">Apagar exemplos</button></div>`:"";
   $("#gear").classList.toggle("on",st.tab==="ajustes");
   $("#view").innerHTML=(["ajustes","eu","agenda"].includes(st.tab)?"":banner)+({hoje:vHoje,cal:vCal,prog:vProg,dupla:vDupla,dash:vDash,ajustes:vAjustes,eu:vEu,agenda:vAgenda}[st.tab])();
-  if(st.tab==="hoje"&&!st.view&&DB.me){const s=U(DB.me).sessions[TODAY];const L=st.letter||s?.letter||defaultLetter();if(L&&!(s&&s.place)&&hasGyms(DB.me)&&st.geoAuto!==TODAY){st.geoAuto=TODAY;setTimeout(()=>detectPlace(L),400)}}
+  if(st.tab==="hoje"&&!st.view&&DB.me){const s=U(DB.me).sessions[TODAY];const L=st.letter||s?.letter||defaultLetter();}
 }
 document.addEventListener("click",ev=>{
   const t=ev.target.closest("button");if(!t||!DB.me)return;const D=t.dataset;
