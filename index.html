@@ -200,6 +200,7 @@ label.file input{display:none}
 .kv span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;text-align:center;padding-block:6px;border-bottom:1px solid var(--line);font-size:14px}
 .vs:last-child{border-bottom:0}
+.vsh{font-weight:700;font-size:13px;padding-block:2px 6px}
 .vs b{font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
 .vs b.win{color:var(--gold)}
 .vs small{color:var(--muted);font-size:12px;max-width:150px}
@@ -717,13 +718,21 @@ function vDupla(){
     <div class="kv"><b style="font-size:20px">${d.last?d.last.s.letter+" · "+br(d.last.k):"–"}</b><span>último treino</span></div>${(agendaOf(d.u)[parse(TODAY).getDay()]||[]).length?`<div class="kv"><b style="font-size:16px;font-family:var(--body);line-height:1.5">${agendaOf(d.u)[parse(TODAY).getDay()].map(it=>agIcon(it.t)+" "+esc(it.h)).join("<br>")}</b><span>agenda de hoje</span></div>`:""}</div>`).join("");
   if(us.length<2)return`<div><h2>Dupla</h2></div><div class="card"><h3>Falta o parceiro</h3><p>Quando o Juliano abrir o app e criar a conta dele, vocês aparecem lado a lado aqui.</p><p class="muted">Mande para ele o endereço do app. Ele toca em Compartilhar e depois em "Adicionar à Tela de Início".</p></div>`;
   const a=data[0],b=data[1];const cmp=(x,y,lab,f=v=>v)=>`<div class="vs"><b class="${x>y?"win":""}">${f(x)}</b><small>${lab}</small><b class="${y>x?"win":""}">${f(y)}</b></div>`;
+  const vsHead=`<div class="vs vsh"><span style="color:${UCOL[us[0]]}">${esc(USERS[us[0]])}</span><small></small><span style="color:${UCOL[us[1]]}">${esc(USERS[us[1]])}</span></div>`;
+  const wk=weekKey(TODAY),wkS=u=>Object.entries(U(u).sessions).filter(([k,s])=>weekKey(k)===wk&&trained(s)),
+    wkTr=u=>wkS(u).length,wkSets=u=>wkS(u).reduce((n,[k,s])=>n+Object.values(s.done||{}).reduce((m,x)=>m+x.filter(Boolean).length,0),0),
+    exTimes=(u,id)=>Object.values(U(u).sessions).filter(s=>(s.done?.[id]||[]).some(Boolean)).length,
+    hasW=u=>Object.values(U(u).sessions).some(s=>s.weights&&Object.keys(s.weights).length);
   const lwA=lastWeight(us[0],st.cmp,"9999"),lwB=lastWeight(us[1],st.cmp,"9999");
+  const noW=us.slice(0,2).filter(u=>!hasW(u)),noWex=us.slice(0,2).filter(u=>hasW(u)&&!pesoHist(u,st.cmp).length);
+  const wNote=noW.length?`<p class="muted small">${noW.map(u=>esc(USERS[u])).join(" e ")} ${noW.length>1?"marcaram":"marcou"} os treinos, mas ainda não ${noW.length>1?"anotaram":"anotou"} nenhum peso. Para comparar cargas, é só digitar o peso (kg) no exercício, na aba Hoje.</p>`
+    :noWex.length?`<p class="muted small">${noWex.map(u=>esc(USERS[u])).join(" e ")} ainda não ${noWex.length>1?"anotaram":"anotou"} peso neste exercício.</p>`:"";
   const feed=us.flatMap(u=>Object.entries(U(u).sessions).filter(([k,s])=>trained(s)).map(([k,s])=>({u,k,s}))).sort((p,q)=>p.k<q.k?1:-1).slice(0,6);
   return`<div><h2>Dupla</h2><div class="muted">Cada um anota o seu. Aqui vocês se comparam.</div></div>
   <div class="duo">${cards}</div>
-  <div class="card"><h3>Duelo da semana</h3>${cmp(a.mc,b.mc,"treinos no mês")}${cmp(Math.round(a.vol),Math.round(b.vol),"kg levantados na semana",v=>v.toLocaleString("pt-BR"))}${cmp(a.pr.news.filter(p=>p.date>=weekKey(TODAY)).length,b.pr.news.filter(p=>p.date>=weekKey(TODAY)).length,"recordes na semana")}</div>
+  <div class="card"><h3>Duelo da semana</h3>${vsHead}${cmp(wkTr(us[0]),wkTr(us[1]),"treinos na semana")}${cmp(wkSets(us[0]),wkSets(us[1]),"séries feitas na semana")}${cmp(a.mc,b.mc,"treinos no mês")}${cmp(Math.round(a.vol),Math.round(b.vol),"kg levantados na semana",v=>v.toLocaleString("pt-BR"))}${cmp(a.pr.news.filter(p=>p.date>=weekKey(TODAY)).length,b.pr.news.filter(p=>p.date>=weekKey(TODAY)).length,"recordes na semana")}</div>
   <div class="card"><h3>Comparar exercício</h3><select id="cmp-ex" aria-label="Exercício para comparar">${exOptions(st.cmp)}</select>
-  ${cmp(lwA?.kg||0,lwB?.kg||0,"último peso (kg)",v=>v?fmt(v):"–")}
+  ${vsHead}${cmp(lwA?.kg||0,lwB?.kg||0,"último peso (kg)",v=>v?fmt(v):"–")}${cmp(exTimes(us[0],st.cmp),exTimes(us[1],st.cmp),"vezes que fez")}${wNote}
   ${lineChart(us.slice(0,2).map(u=>({color:UCOL[u],data:pesoHist(u,st.cmp)})))}
   <div class="legend">${us.slice(0,2).map(u=>`<span style="--c:${UCOL[u]}">${esc(USERS[u])}</span>`).join("")}</div></div>
   <div class="card feed"><h3>Últimos treinos</h3>${feed.map(f=>`<div class="li"><span class="dot" style="--c:var(--${f.s.letter})">${f.s.letter}</span><span style="flex:1"><b>${USERS[f.u]}</b> fez ${PLAN[f.s.letter].name}</span><span class="muted">${br(f.k)}</span></div>`).join("")||`<p class="muted">Nenhum treino ainda.</p>`}</div>
