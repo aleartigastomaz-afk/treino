@@ -28,7 +28,7 @@ D6: Thigh_Abductor
 D7: Calf_Press_On_The_Leg_Press_Machine
 E0: Preacher_Curl
 E1: EZ-Bar_Skullcrusher
-E2: Standing_Biceps_Cable_Curl
+E2: desenho proprio (rosca bayesiana na polia baixa, unilateral, de costas para a polia)
 E3: Cable_One_Arm_Tricep_Extension
 E4: Reverse_Barbell_Curl
 E5: Plank
